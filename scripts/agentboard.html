@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ee;--dim:#8a91a3;--done:#3fb27f;--partial:#e0a43b;--stub:#5a6b8c;--missing:#2b303b;--run:#3fb27f;--idle:#e0a43b;--err:#e5646e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+h1{margin:0;font-size:17px;font-weight:600}
+h1 small{display:block;color:var(--dim);font-weight:400;font-size:12px;margin-top:2px}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.bar{height:8px;background:var(--missing);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.stats{display:flex;gap:18px;color:var(--dim);font-size:12px;flex-wrap:wrap;margin-top:6px}
+.stats b{color:var(--text);font-weight:600}
+.meta{display:grid;grid-template-columns:auto auto;gap:2px 12px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;justify-items:end}
+.meta span{justify-self:start}
+.meta b{color:var(--text);font-weight:600}
+.meta .warn{color:var(--idle)}.meta .bad{color:var(--err)}
+main{padding:18px 22px;display:grid;gap:26px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 10px;font-weight:600}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.card .top{padding:10px 12px 8px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.running .dot{background:var(--run);box-shadow:0 0 0 0 var(--run);animation:pulse 1.6s infinite}
+.idle .dot{background:var(--idle)}
+.done .dot{background:var(--dim)}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{margin-left:auto;display:flex;gap:6px;flex:none}
+.chip{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.prompt{padding:0 12px 8px;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+pre{margin:0;background:#0b0d11;border-top:1px solid var(--line);padding:8px 12px;height:190px;overflow:auto;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c3c8d4;white-space:pre-wrap;word-break:break-word}
+pre .e{color:var(--err)}
+pre .t{color:var(--text)}
+.done pre{opacity:.6}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:26px}
+.group{display:grid;grid-template-columns:200px 120px 1fr;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.group .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group .p{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.cells{display:flex;flex-wrap:wrap;gap:2px}
+.cells span{width:9px;height:9px;border-radius:2px;background:var(--missing)}
+.cells .done{background:var(--done)}.cells .partial{background:var(--partial)}.cells .stub{background:var(--stub)}
+.legend{display:flex;gap:14px;color:var(--dim);font-size:12px;margin-bottom:8px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+ol{margin:0;padding-left:22px}
+ol li{padding:3px 0;font:12.5px ui-monospace,Menlo,monospace}
+ol li em{color:var(--dim);font-style:normal;float:right}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td:last-child{white-space:normal;color:var(--dim)}
+.empty{color:var(--dim)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--dim);font-size:13px;user-select:none;margin-bottom:12px}
+summary:hover{color:var(--text)}
+@media (max-width:900px){.cols{grid-template-columns:1fr}header{grid-template-columns:1fr}.meta{text-align:left}}
+</style>
+</head>
+<body>
+<header>
+<h1>{{TITLE}}<small id="head"></small></h1>
+<div>
+<div style="display:flex;gap:14px;align-items:baseline"><span class="big" id="pct">–</span><span id="pctlabel" class="stats"></span></div>
+<div class="bar" id="bar"></div>
+<div class="stats" id="stats"></div>
+</div>
+<div class="meta" id="meta"></div>
+</header>
+<main>
+<section><h2>Active agents</h2><div class="agents" id="agents"></div>
+<details id="restbox"><summary id="restsum"></summary><div class="agents" id="rest"></div></details></section>
+<div class="cols" id="portcols">
+<section id="portmap"><h2>Port map</h2>
+<div class="legend"><span style="--c:var(--done)">done</span><span style="--c:var(--partial)">partial</span><span style="--c:var(--stub)">stubs only</span><span style="--c:var(--missing)">missing</span></div>
+<div id="groups"></div></section>
+<div style="display:grid;gap:26px;align-content:start">
+<section id="wantedsec"><h2>Most wanted</h2><ol id="wanted"></ol></section>
+<section><h2>Worktrees</h2><table id="trees"></table></section>
+</div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
+const ago = s => s < 60 ? s + "s" : s < 3600 ? Math.round(s / 60) + "m" : Math.round(s / 3600) + "h";
+const scrolled = {};
+
+function render(s) {
+  const count = st => s.agents.filter(a => a.status === st).length;
+  const bar = $("bar"), stats = $("stats"); bar.replaceChildren(); stats.replaceChildren();
+  const stat = (label, value) => { const span = el("span", null, label + " "); span.append(el("b", null, String(value))); stats.append(span); };
+  $("head").textContent = s.header.head ? s.header.base + " · " + s.header.head : "";
+  if (s.map) {
+    const t = s.map.totals, code = pct(t.code_done || 0, t.code_want || 0), tests = pct(t.tests_done || 0, t.tests_want || 0);
+    $("pct").textContent = code + "%";
+    $("pctlabel").textContent = "of source functions ported";
+    const files = (t.done||0) + (t.partial||0) + (t.stub||0) + (t.missing||0) || 1;
+    for (const [k, c] of [["done","--done"],["partial","--partial"],["stub","--stub"]]) { const i = el("i"); i.style.width = 100 * (t[k]||0) / files + "%"; i.style.background = `var(${c})`; bar.append(i); }
+    stat("tests ported", tests + "%"); stat("files done", t.done||0); stat("partial", t.partial||0); stat("stubs only", t.stub||0); stat("missing", t.missing||0);
+  } else {
+    $("pct").textContent = count("running");
+    $("pctlabel").textContent = "agents running";
+    const total = s.agents.length || 1;
+    for (const [st, c] of [["running","--run"],["idle","--idle"],["done","--stub"]]) { const i = el("i"); i.style.width = 100 * count(st) / total + "%"; i.style.background = `var(${c})`; bar.append(i); }
+  }
+  stat("running", count("running")); stat("idle", count("idle")); stat("done", count("done"));
+  for (const id of ["portmap", "wantedsec"]) $(id).style.display = s.map ? "" : "none";
+  $("portcols").style.gridTemplateColumns = s.map ? "" : "1fr";
+  const meta = $("meta"); meta.replaceChildren();
+  const level = (v, warn, bad) => v >= bad ? "bad" : v >= warn ? "warn" : null;
+  const names = {five_hour: "Claude usage, 5-hour window", seven_day: "Claude usage, 7-day window"};
+  const rows = Object.entries(s.header.usage || {}).map(([k, v]) => [names[k] || `Claude usage, ${k.replace("_", " ")}`, `${v}% used`, level(v, 70, 85), "Share of the plan's limit used in this rolling window; agents stall when it reaches 100%."]);
+  rows.push(["Free disk space", `${s.header.disk_free_gb} GB`, s.header.disk_free_gb < 20 ? "bad" : s.header.disk_free_gb < 40 ? "warn" : null, "Free space on the target repo's volume; every worktree's build output (target/) counts against it."]);
+  rows.push(["Last refresh", s.at, null, "The page polls every 3 seconds; the port map is recounted every 30."]);
+  for (const [label, value, cls, tip] of rows) { const l = el("span", null, label); l.title = tip; const v = el("b", cls, value); v.title = tip; meta.append(l, v); }
+
+  const agents = $("agents"), rest = $("rest"); agents.replaceChildren(); rest.replaceChildren();
+  const active = s.agents.filter(a => a.status === "running"), inactive = s.agents.filter(a => a.status !== "running");
+  if (!active.length) agents.append(el("div", "empty", "No agents running right now."));
+  $("restsum").textContent = `Idle and finished (${inactive.length})`;
+  $("restbox").style.display = inactive.length ? "" : "none";
+  for (const a of s.agents) {
+    const card = el("div", "card " + a.status), top = el("div", "top");
+    top.append(el("span", "dot"), el("span", "name", a.tree ? a.tree.branch || a.tree.path.split("/").pop() : a.id));
+    const chips = el("span", "chips");
+    if (a.tree) { chips.append(el("span", "chip", `+${a.tree.ahead}`), el("span", "chip", `${a.tree.dirty} dirty`)); }
+    chips.append(el("span", "chip", `${a.status} · ${ago(a.age)}`));
+    top.append(chips);
+    const prompt = el("div", "prompt", (a.session ? a.session + " — " : "") + a.prompt); prompt.title = a.prompt;
+    const pre = el("pre");
+    for (const e of a.events) pre.append(el("span", e.startsWith("✗") ? "e" : e.startsWith("›") ? "t" : null, e + "\n"));
+    card.append(top, prompt, pre);
+    (a.status === "running" ? agents : rest).append(card);
+    const stick = scrolled[a.id] === undefined || scrolled[a.id];
+    requestAnimationFrame(() => { if (stick) pre.scrollTop = pre.scrollHeight; });
+    pre.addEventListener("scroll", () => { scrolled[a.id] = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4; });
+  }
+
+  const groups = $("groups"); groups.replaceChildren();
+  const wanted = $("wanted"); wanted.replaceChildren();
+  if (s.map) {
+  for (const g of s.map.groups.filter(g => g.files.length).sort((a, b) => b.want - a.want)) {
+    const row = el("div", "group"), cells = el("div", "cells");
+    row.append(el("span", "n", g.name), el("span", "p", `${pct(g.done, g.want)}% · ${g.done}/${g.want}`));
+    for (const f of g.files) { const c = el("span", f.status); c.title = `${f.source} → ${f.target}\n${f.done}/${f.want} ported${f.stubs ? `, ${f.stubs} stubbed` : ""}`; cells.append(c); }
+    row.append(cells); groups.append(row);
+  }
+
+  if (!s.map.wanted.length) wanted.append(el("li", "empty", "Nothing blocked."));
+  for (const [name, n] of s.map.wanted) { const li = el("li", null, name); li.append(el("em", null, `${n}×`)); wanted.append(li); }
+  }
+
+  const trees = $("trees"); trees.replaceChildren();
+  for (const w of s.worktrees) { const tr = el("tr"); tr.append(el("td", null, w.branch || "–"), el("td", null, `+${w.ahead}`), el("td", null, `${w.dirty} dirty`), el("td", null, w.last)); trees.append(tr); }
+}
+
+async function tick() {
+  try { render(await (await fetch("/api/state")).json()); } catch (e) { $("meta").textContent = "disconnected"; }
+  setTimeout(tick, 3000);
+}
+tick();
+</script>
+</body>
+</html>
